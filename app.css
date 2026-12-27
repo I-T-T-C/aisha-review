@@ -113,7 +113,12 @@ footer { padding-top: 22px; font-size: 15px; display: flex; flex-wrap: wrap; gap
 
 dialog { border: 0; border-radius: 24px; padding: 24px; max-width: min(92vw, 400px); color: var(--ink); font: inherit; }
 dialog::backdrop { background: #12324aaa; }
-dialog div { display: grid; gap: 12px; padding-top: 16px; }
+dialog > div { display: grid; gap: 12px; padding-top: 16px; }
+dialog .bar { margin: 0; }
+dialog ol { margin: 0; padding-inline-start: 26px; display: grid; gap: 8px; }
+dialog .girl { width: 120px; height: 120px; margin: auto; border-radius: 50%; overflow: hidden; background: var(--water); padding: 8px 8px 0; }
+dialog .girl svg { height: auto; }
+dialog > .link { margin-top: 10px; }
 
 #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 9; }
 #confetti i { position: absolute; top: -20px; width: 11px; height: 16px; border-radius: 3px; animation: fall linear forwards; }

@@ -66,7 +66,40 @@ function top(title, back, extra = '') {
   return `<header class="top"><div class="wrap"><div class="row"><button class="ic" data-go="${back}" aria-label="رجوع">${I.back}</button><b>${title}</b><button class="ic" id="sound" aria-label="صوت التشجيع" aria-pressed="${S.sound}">${S.sound ? I.on : I.off}</button></div>${extra}</div></header>`;
 }
 
-let install = null;
+/* التثبيت والعمل دون إنترنت */
+let install = null, installed = false;
+const pwa = /^http/.test(location.protocol) && 'serviceWorker' in navigator && 'caches' in window && !!$('link[rel=manifest]');
+const alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const steps = () => /FBAN|FBAV|Instagram|Messenger/.test(ua)
+  ? ['افتحي قائمة هذه الصفحة واختاري «فتح في المتصفح».', 'ثم اضغطي زر التثبيت مرة أخرى.']
+  : ios ? ['افتحي هذه الصفحة في متصفح Safari.', 'اضغطي زر المشاركة (مربع يخرج منه سهم لأعلى).', 'اختاري «إضافة إلى الشاشة الرئيسية» ثم «إضافة».', 'افتحي التطبيق من أيقونته مرة واحدة والإنترنت متصل، وبعدها يعمل دونه.']
+  : /Android/.test(ua) ? ['افتحي قائمة المتصفح ⋮ من أعلى الشاشة.', 'اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».', 'اضغطي «تثبيت»، وستظهر الأيقونة بين التطبيقات.']
+  : ['في Chrome أو Edge اضغطي أيقونة التثبيت في آخر شريط العنوان.', 'أو افتحي قائمة المتصفح واختاري «تثبيت مراجعة عائشة».'];
+const regSW = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+const wait = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+let dl = { n: 0, state: 'idle' };
+async function download() {
+  dl = { n: 0, state: 'busy' }; paint();
+  try {
+    const c = await caches.open(CACHE);
+    await Promise.all(FILES.map(f => grab(c, f).then(() => { dl.n++; paint(); })));
+    await regSW(); await wait(navigator.serviceWorker.ready, 20000);
+    dl.state = 'ready';
+    navigator.storage?.persist?.().catch(() => {});
+  } catch { dl.state = 'failed'; }
+  paint();
+}
+function paint() {
+  const box = $('#inst .state'); if (!box) return;
+  const s = dl.state;
+  box.innerHTML = installed ? `<div class="girl">${AISHA}</div><p><b>تم التثبيت يا عائشة!</b> ستجدين أيقونة «مراجعة عائشة» بين التطبيقات، وتعمل دون إنترنت.</p>`
+    : `<p>${s === 'ready' ? '<b>اكتمل التنزيل.</b> الأسئلة والصور كلها محفوظة على هذا الجهاز وتعمل دون إنترنت.' : s === 'failed' ? '<b>انقطع الاتصال قبل اكتمال التنزيل.</b> تأكدي من الإنترنت ثم حاولي مرة أخرى.' : `يتم تنزيل التطبيق كاملًا: ${dl.n} من ${FILES.length}`}</p>${bar(dl.n, FILES.length)}`
+    + (s === 'failed' ? '<button class="btn go" id="redo">حاولي مرة أخرى</button>' : '')
+    + (s === 'ready' ? install ? '<button class="btn go" id="doinstall">ثبّتي الأيقونة على الجهاز</button>' : `<p>لإضافة الأيقونة إلى الجهاز:</p><ol>${steps().map(x => `<li>${x}</li>`).join('')}</ol>` : '');
+}
+const openInstall = () => { $('#inst')?.showModal(); if (dl.state !== 'busy') download(); };
+
 function home() {
   const k = known(QUESTIONS), bad = again(), s = S.session;
   const more = s && s.i < s.ids.length;
@@ -79,13 +112,14 @@ function home() {
       <button class="btn go" id="${more ? 'resume' : 'first'}">${more ? 'أكملي من حيث توقفتِ' : 'ابدئي الرحلة'}</button>
       <button class="btn" id="quick">10 أسئلة سريعة</button>
       ${bad.length ? `<button class="btn" id="bad">أسئلة أراجعها (${bad.length})</button>` : ''}
-      ${install ? '<button class="btn" id="install">ثبّتي التطبيق على الجهاز</button>' : ''}
+      ${pwa && !alone && !installed ? '<button class="btn" id="install">ثبّتي التطبيق (يعمل دون إنترنت)</button>' : ''}
     </div>
     <h2 class="sec">أربع محطات على النيل</h2>
     <div class="trip">${LESSONS.map((x, i) => { const all = ofLesson(i), n = known(all); return `<button class="stop ${n === all.length ? 'full' : ''}" data-go="lesson-${i + 1}"><span class="num">${i + 1}</span><div class="pic">${scene(x.cover[0], x.cover[1], x.cover[2].split(','))}</div><div class="txt"><h3>${x.title}</h3><small>أتقنتِ ${n} من ${all.length}</small>${bar(n, all.length)}</div></button>`; }).join('')}</div>
     <footer><span>الأسئلة والإجابات من مراجعة «المتميز»، أ. إسلام عطية</span>${k || bad.length ? '<button class="link" id="reset">ابدئي من جديد</button>' : ''}</footer>
   </div>
-  <dialog id="ask"><h2>نبدأ من جديد؟</h2><p>ستُمسح النجوم وقائمة المراجعة من هذا الجهاز.</p><div><button class="btn go" id="wipe">نعم، امسحي وابدئي</button><button class="btn" id="keep">لا، أبقي نجومي</button></div></dialog>`;
+  <dialog id="ask"><h2>نبدأ من جديد؟</h2><p>ستُمسح النجوم وقائمة المراجعة من هذا الجهاز.</p><div><button class="btn go" id="wipe">نعم، امسحي وابدئي</button><button class="btn" id="keep">لا، أبقي نجومي</button></div></dialog>
+  <dialog id="inst" aria-labelledby="insth"><h2 id="insth">تثبيت مراجعة عائشة</h2><div class="state" aria-live="polite"></div><button class="link" id="shut">إغلاق</button></dialog>`;
 }
 
 function lesson(i) {
@@ -161,6 +195,7 @@ function draw() {
   hush(); play.move = null;
   const h = location.hash.slice(1), m = h.match(/^lesson-([1-4])$/);
   m ? lesson(m[1] - 1) : h === 'play' ? play() : h === 'done' ? done() : home();
+  if (h === 'install' && pwa && !alone) openInstall();
   scrollTo(0, 0);
 }
 
@@ -179,7 +214,14 @@ app.addEventListener('click', e => {
     reset() { $('#ask').showModal(); },
     keep() { $('#ask').close(); },
     wipe() { $('#ask').close(); S.marks = {}; S.session = null; save(); home(); scrollTo(0, 0); },
-    install() { install.prompt(); install = null; b.remove(); }
+    install: openInstall,
+    redo: download,
+    shut() { $('#inst').close(); if (installed) home(); },
+    async doinstall() {
+      const e = install; install = null; b.disabled = true;
+      try { e.prompt(); if ((await e.userChoice).outcome === 'accepted') installed = true; } catch {}
+      paint();
+    }
   }[b.id];
   act?.();
 });
@@ -188,11 +230,12 @@ addEventListener('keydown', e => { if (play.move && !e.target.closest('dialog'))
 let tx = 0, ty = 0;
 app.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
 app.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (play.move && Math.abs(dx) > 70 && Math.abs(dy) < 50) play.move(dx > 0 ? 1 : -1); }, { passive: true });
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if (!/^#(lesson|play|done)/.test(location.hash)) home(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; paint(); });
+addEventListener('appinstalled', () => { installed = true; install = null; paint(); });
 try { synth?.getVoices(); } catch {}
 draw();
-if ('serviceWorker' in navigator && /^http/.test(location.protocol) && document.querySelector('link[rel=manifest]')) {
-  const reg = n => navigator.serviceWorker.register('sw.js').catch(() => n < 6 && setTimeout(reg, n * 3000, n + 1));
+if (pwa) {
+  const reg = n => regSW().catch(() => n < 6 && setTimeout(reg, n * 3000, n + 1));
   reg(1);
 }
 }
