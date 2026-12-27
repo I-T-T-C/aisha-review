@@ -191,5 +191,8 @@ app.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX -
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if (!/^#(lesson|play|done)/.test(location.hash)) home(); });
 try { synth?.getVoices(); } catch {}
 draw();
-if ('serviceWorker' in navigator && /^http/.test(location.protocol) && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && /^http/.test(location.protocol) && document.querySelector('link[rel=manifest]')) {
+  const reg = n => navigator.serviceWorker.register('sw.js').catch(() => n < 6 && setTimeout(reg, n * 3000, n + 1));
+  reg(1);
+}
 }
