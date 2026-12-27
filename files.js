@@ -1,5 +1,5 @@
 // قائمة ملفات التطبيق، تستخدمها الصفحة و sw.js معًا. غيّر رقم الإصدار عند تعديل أي ملف.
-const CACHE = 'aisha-v3';
+const CACHE = 'aisha-v4';
 const FILES = ['./', 'index.html', 'app.css', 'files.js', 'data.js', 'art.js', 'app.js', 'baloo.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 // ينزّل ملفًا ويحفظه، ويعيد المحاولة حتى 4 مرات إذا انقطعت الشبكة لحظة

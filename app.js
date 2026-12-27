@@ -116,7 +116,7 @@ function home() {
     </div>
     <h2 class="sec">أربع محطات على النيل</h2>
     <div class="trip">${LESSONS.map((x, i) => { const all = ofLesson(i), n = known(all); return `<button class="stop ${n === all.length ? 'full' : ''}" data-go="lesson-${i + 1}"><span class="num">${i + 1}</span><div class="pic">${scene(x.cover[0], x.cover[1], x.cover[2].split(','))}</div><div class="txt"><h3>${x.title}</h3><small>أتقنتِ ${n} من ${all.length}</small>${bar(n, all.length)}</div></button>`; }).join('')}</div>
-    <footer><span>الأسئلة والإجابات من مراجعة «المتميز»، أ. إسلام عطية</span>${k || bad.length ? '<button class="link" id="reset">ابدئي من جديد</button>' : ''}</footer>
+    <footer><span>الأسئلة والإجابات من مراجعة «المتميز»</span>${k || bad.length ? '<button class="link" id="reset">ابدئي من جديد</button>' : ''}</footer>
   </div>
   <dialog id="ask"><h2>نبدأ من جديد؟</h2><p>ستُمسح النجوم وقائمة المراجعة من هذا الجهاز.</p><div><button class="btn go" id="wipe">نعم، امسحي وابدئي</button><button class="btn" id="keep">لا، أبقي نجومي</button></div></dialog>
   <dialog id="inst" aria-labelledby="insth"><h2 id="insth">تثبيت مراجعة عائشة</h2><div class="state" aria-live="polite"></div><button class="link" id="shut">إغلاق</button></dialog>`;
